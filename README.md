@@ -2,7 +2,7 @@
 
 A set of skills for structured development with Claude Code: plan before you build, revise plans as scope shifts, and review or debug existing code with repeatable workflows.
 
-The core loop is plan → build → ship, with `/revise-plan` for mid-flight changes and `/open-pr` and `/address-review` to get the work merged. The remaining skills cover ticket writing, review, pull request review, debugging, learning a new codebase, and stopping recurring mistakes — each is a standalone workflow, usable on its own.
+The core loop is plan → build → ship, with `/revise-plan` for mid-flight changes and `/draft-pr` and `/address-review` to get the work merged. The remaining skills cover ticket writing, review, pull request review, debugging, learning a new codebase, and stopping recurring mistakes — each is a standalone workflow, usable on its own.
 
 ## How the plan → build loop works
 
@@ -28,7 +28,7 @@ The core loop is plan → build → ship, with `/revise-plan` for mid-flight cha
     ├── Runs an independent /review-feature and fixes Critical and Warning findings
     └── Updates the plan file with completion details
 
-/open-pr user-notifications
+/draft-pr user-notifications
     │
     ├── Re-runs the checks and scans the diff for things that shouldn't go up
     ├── Writes the PR description from the plan's results, gaps, and deviations
@@ -49,7 +49,7 @@ The core loop is plan → build → ship, with `/revise-plan` for mid-flight cha
 | `/plan-feature` | "plan", "scope", "break down", "design" | Research codebase → create task plan → save to `.claude/plans/` |
 | `/build-feature` | Manual: type `/build-feature` | Load plan from `.claude/plans/` → execute all phases in one go → verify → check Done When → independent review → summarize |
 | `/revise-plan` | "change the plan", "add a task to", "swap X for Y" | Edit an existing plan; preserves `[x]` markers so in-flight builds resume cleanly |
-| `/open-pr` | Manual: type `/open-pr` | Check the branch is ready → write the PR title and description from the plan → push and open it as a draft PR → mark it ready and request reviewers only when you say so |
+| `/draft-pr` | Manual: type `/draft-pr` | Check the branch is ready → write the PR title and description from the plan → push and open it as a draft PR → mark it ready and request reviewers only when you say so |
 | `/address-review` | Manual: type `/address-review` | Triage review comments on your PR → fix the right ones → draft replies with evidence → push and post only when you say so |
 | `/review-feature` | "review", "check my code", "review against the plan" | In a fresh context, check a change against its plan and Done When, re-run the build's evidence, and report only proven correctness gaps |
 | `/review-pr` | "review PR 123", "look at this PR", a pasted PR link | Read the intent → check design → verify each finding → draft a verdict and labeled inline comments → post to GitHub only when you say so |
@@ -57,7 +57,7 @@ The core loop is plan → build → ship, with `/revise-plan` for mid-flight cha
 | `/learn-codebase` | "walk me through", "onboard me", "explain this repo" | Deep dive: explore the repo → trace real flows → save a record to `.claude/learn/` |
 | `/correct` | Manual: type `/correct` | Find repeated mistakes → fix each at the strongest level → prove the check fails on a past mistake |
 
-`/build-feature` and `/correct` change code across a project, and `/open-pr` and `/address-review` push code and notify people, so these four only run when you type them. The others can also start from what you say.
+`/build-feature` and `/correct` change code across a project, and `/draft-pr` and `/address-review` push code and notify people, so these four only run when you type them. The others can also start from what you say.
 
 ## Install
 
@@ -176,7 +176,7 @@ Runs the unchecked tasks — including any cleanup tasks — so plan and code co
 ### Open a pull request
 
 ```
-/open-pr oauth-login
+/draft-pr oauth-login
 ```
 
 Claude re-runs the tests, lint, type-check, and the plan's Done When checks, then scans the diff for secrets, debug leftovers, and files that look unintended. It doesn't fix anything here. Failing checks go in the description, but a secret in the diff stops it before anything is pushed. It then writes the title and description from the plan: what changed and why, how it was tested, and a "Needs a closer look" section for deviations and anything unverified. With no plan, it works from the commits. It follows your repo's PR template and title conventions if it finds them, and adds no "Generated with Claude Code" line.
