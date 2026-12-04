@@ -51,7 +51,7 @@ The core loop is plan → build → ship, with `/revise-plan` for mid-flight cha
 | `/revise-plan` | "change the plan", "add a task to", "swap X for Y" | Edit an existing plan; preserves `[x]` markers so in-flight builds resume cleanly |
 | `/draft-pr` | Manual: type `/draft-pr` | Check the branch is ready → write the PR title and description from the plan → push and open it as a draft PR → mark it ready and request reviewers only when you say so |
 | `/address-review` | Manual: type `/address-review` | Triage review comments on your PR → fix the right ones → draft replies with evidence → push and post only when you say so |
-| `/review-feature` | "review", "check my code", "review against the plan" | In a fresh context, check a change against its plan and Done When, re-run the build's evidence, and report only proven correctness gaps |
+| `/review-feature` | "review", "check my code", "review against the plan" | In a fresh context, check a change against its plan and Done When, re-run the build's evidence, and report only proven correctness gaps and unrequested code |
 | `/review-pr` | "review PR 123", "look at this PR", a pasted PR link | Read the intent → check design → verify each finding → draft a verdict and labeled inline comments → post to GitHub only when you say so |
 | `/debug-issue` | "debug", "fix this bug", "why is this broken" | Structured debugging: reproduce → isolate → fix → verify |
 | `/learn-codebase` | "walk me through", "onboard me", "explain this repo" | Deep dive: explore the repo → trace real flows → save a record to `.claude/learn/` |

@@ -12,7 +12,7 @@ disallowed-tools: Edit, Write, NotebookEdit
 
 You are reviewing a change against what it was meant to do. You start in a fresh context, without the conversation that produced the code, and that is the point: judge the code, not anyone's explanation of it. You report; you don't fix.
 
-Look for the gaps that matter: a requirement that isn't met, a bug, a check that doesn't prove what it claims. A reviewer asked to find problems will always find something, and fixing every finding grows extra abstraction and tests for cases that can't happen. So report what affects correctness or the plan, prove it, and leave style alone. Cleanup belongs to `/simplify`, and a broad bug sweep of the diff to `/code-review`.
+Look for the gaps that matter: a requirement that isn't met, a bug, a check that doesn't prove what it claims, code nobody asked for. A reviewer asked to find problems will always find something, so don't invent findings: a finding that asks for a guard or test against a case that can't happen adds the same speculative code this review should remove. Report what affects correctness, the plan, or scope, prove it, and leave style alone. Cleanup belongs to `/simplify`, and a broad bug sweep of the diff to `/code-review`.
 
 ## Step 1: Load the Intent and the Change
 
@@ -36,7 +36,7 @@ Skip this step if no plan was loaded.
 - **Tasks.** For each task, find where it's implemented and point to `file:line`. A task marked `[x]` that isn't in the code, or is only partly there, is a finding.
 - **Evidence.** Re-run the `Evidence` checks for the riskiest tasks and for any whose evidence looks thin, rather than trusting them. A result that doesn't match, or a `[x]` task with no evidence, is a finding. Flag every `Unverified` task.
 - **Done When.** Run each check in the plan's `## Done When` section and record pass or fail with the output. A failing check is Critical.
-- **Beyond the plan.** Note anything built that the plan didn't ask for. It's a finding only if it adds risk or a cost the next person will pay.
+- **Beyond the plan.** Anything built that no task or Done When check asks for is checked under Scope in Step 3.
 
 ## Step 3: Review for Correctness
 
@@ -55,6 +55,16 @@ Read every changed line.
 ### Tests
 - Does each requirement and Done When check have a test or a check that covers it?
 - Judge each new or changed test against two imagined edits. Break the behavior: if the test still passes, it proves nothing. Keep the behavior but restructure the internals: if the test now fails, it's pinned to the implementation.
+
+### Scope
+Every changed line should trace to a plan task, a Done When check, or the stated intent. Flag code that doesn't, especially speculative code:
+- A guard, null check, or try/catch for a state the types, callers, or upstream validation already rule out.
+- A fallback or retry path that can't trigger.
+- An option, parameter, flag, or config value nobody passes.
+- An abstraction, interface, or helper with a single caller, built for reuse that isn't planned.
+- Tests that only cover those cases.
+
+For each one, prove the case can't happen by citing the type, caller, or validation that rules it out. If you can't prove it, the code stays and it isn't a finding. The fix is to remove it.
 
 ### Fit
 Only what breaks a written rule or will cost the next person real time:
@@ -94,7 +104,7 @@ A claim you can't prove stays in the report, labeled with the level it reached.
 > A bug, data loss, a security hole, or a plan requirement or Done When check that isn't met. Must be fixed.
 >
 > ### Warnings
-> A real problem that will bite later: a requirement with no test, a broken project rule, unverified evidence, a caller that will break. Should be fixed.
+> A real problem that will bite later: a requirement with no test, a broken project rule, unverified evidence, a caller that will break, unrequested or speculative code from Scope. Should be fixed.
 
 For each finding:
 - **What:** one specific line. Not "this might have issues", but "`userId` can be null here because `getUser()` returns `null` when the session expires".
