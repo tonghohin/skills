@@ -45,7 +45,7 @@ After the last round, move on to research. The plan itself is where the user con
 Research the codebase thoroughly — missing a relevant file now means a plan revision later. Beyond the obvious, make sure you find:
 
 - **The nearest existing feature like this one.** The plan should follow its patterns, not introduce new ones.
-- **What to reuse:** shared utilities, middleware, services, and the types or schemas the feature must conform to.
+- **What to reuse:** anything that already does part of the job, wherever it lives: in this codebase, in an installed dependency, in the standard library, or in a well-known library worth adding. New code is the last resort. Also note the types or schemas the feature must conform to.
 - **The enforced conventions:** the lint, format, type-check, and test commands, plus how nearby code names things and handles errors.
 - **The test setup:** the framework, where tests for the code you'll touch live, the nearest existing test to copy, and how to run a single test. If the project has no tests, note it; Step 3 decides what to do about it.
 - **Concurrent work:** recent commits and open PRs touching the same areas.
@@ -81,6 +81,11 @@ Write a plan document with this structure:
 - **New dependencies:** [any new packages needed, or "none"]
 - **Risks/Considerations:** [edge cases, breaking changes, migrations]
 
+## Out of Scope
+
+- [What a reader would assume is included but isn't, e.g. "no email channel yet, in-app only"]
+- [Nearby code the builder will be tempted to change but must leave alone, e.g. "don't refactor the existing `sendEmail` helper"]
+
 ## Done When
 
 - [ ] [An observable result, e.g. `POST /api/notifications` with a valid body returns 201 and the row appears in `notifications`]
@@ -95,7 +100,7 @@ Write a plan document with this structure:
 
 ## Data Shape
 
-[The core types, schemas, and state this feature adds or changes, and who owns each. Tasks build on these. Write "no new data" if nothing changes.]
+[The core types, schemas, and state this feature adds or changes, and who owns each. Shape them so invalid states can't be expressed, using what the language offers for that. Tasks build on these. Write "no new data" if nothing changes.]
 
 ## How to Verify
 
@@ -113,6 +118,7 @@ Write a plan document with this structure:
 #### 1.1. [Short title]
 - **What:** [1-2 sentence description]
 - **Files:** [files to create/modify]
+- **Reuse:** [existing functions, components, or libraries this task builds on, e.g. `formatDate` in `src/lib/date.ts`, or "none"]
 - **Verify:** [how to confirm it works — run test, check output, etc.]
 
 #### 1.2. [Short title]
@@ -134,6 +140,10 @@ Write a plan document with this structure:
 [Anything the builder should know — open questions, alternative approaches considered, follow-up work]
 ```
 
+Guidelines for Out of Scope:
+- **Fill it from Step 1's out-of-scope answers and from research.** Add the obvious extensions a builder might add on its own, and nearby code with a known problem the builder will notice but shouldn't fix in this change.
+- **Keep it short and specific.** Name the feature, file, or helper. `/build-feature` won't build what's listed here, and `/review-feature` treats code that does as Critical. Write "nothing beyond the tasks" if nothing needs saying.
+
 Guidelines for Done When:
 - **It defines finished for the whole feature.** `/build-feature` runs every check before it reports done, `/review-feature` checks against it, and the list, minus its Manual checks, works as a `/goal` condition for an unattended run.
 - **3–8 checks.** Each one is pass or fail and names the result you'd see.
@@ -149,6 +159,7 @@ Guidelines for tasks:
 - **3-8 tasks per phase.** A small feature may have a single phase. For larger features, group tasks into phases (e.g., "Phase 1: Data Layer", "Phase 2: API", "Phase 3: UI"). Each phase should be a cohesive chunk of work that can be verified as a unit.
 - Each task should touch **1-3 files** and be **independently verifiable**.
 - Order by dependency — foundational phases first, then tasks within each phase.
+- **Plan the simplest design that meets Done When.** Build on what exists rather than beside it, and choose less new code over more. If you considered a simpler approach and rejected it, say why in Notes.
 - The verify step should be concrete: a command to run, a behavior to check, not "make sure it works." Name the result you'd actually see, such as the output, response, or screen state. When a task has a user-facing surface, passing tests alone aren't enough: check the real thing. Build each verify step on the commands in How to Verify, so an agent can run it without help.
 - **Every test named in Done When is written by a task.** Write it in the task that adds the behavior, or in a testing task at the end of the same phase, and list its file under that task's Files. Prefer unit tests over integration/e2e tests — they're faster and cheaper. Only add integration or e2e tests when the feature genuinely requires testing across boundaries (e.g., API + DB, multi-step UI flows). Don't write tests for trivial glue code or simple pass-through logic.
 
@@ -186,4 +197,4 @@ If you aren't in plan mode, go straight to Step 5.
 - **No implementation code.** Don't create source files, install packages, or run migrations.
 - **Be specific.** "Update the API route" is a bad task. "Add a POST handler in `src/app/api/notifications/route.ts` that accepts `{userId, message, channel}` and writes to the notifications table" is a good task.
 - **Surface decisions, don't bury them.** If there's a meaningful choice (e.g., polling vs websockets), call it out in Notes so the user can weigh in before building.
-- **Code quality defaults.** Prefer specific types over `any` or type casts; if a task introduces a new type/schema, call it out. For runtime validation at boundaries (API input, parsed config, external data), reach for the idiomatic schema library in the stack — **Zod** for TypeScript, **Pydantic** for Python.
+- **Type safety.** Plan for the type checker to catch mistakes, not just to pass. Use the language's type features and its established best practices, and follow the project's own type conventions and strictness settings. If a task introduces a new type or schema, call it out. Untrusted data gets validated where it enters, with the idiomatic schema library in the stack, for example **Zod** for TypeScript or **Pydantic** for Python.

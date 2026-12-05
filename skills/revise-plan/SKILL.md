@@ -109,6 +109,10 @@ The rules below cover both built (`[x]`) and unbuilt (`[ ]`) tasks. For unbuilt 
 
 Keep the plan's `## Done When` checks in step with the revised scope: add a check for new behavior, delete checks for removed behavior, and rewrite checks whose expected result changed. If the plan has a `## Completed` section, clear the recorded result next to any check you changed, since it no longer proves anything.
 
+### Out of Scope
+
+Keep the plan's `## Out of Scope` in step too: remove an item the revision brings into scope, and add one when the user drops something a builder might still add on its own.
+
 ### Numbering
 
 - Renumber freely so the plan reads cleanly top to bottom. `[x]` tasks don't need stable numbers — code doesn't care what number a task had.

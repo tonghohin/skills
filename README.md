@@ -26,6 +26,7 @@ The core loop is plan → build → ship, with `/revise-plan` for mid-flight cha
     ├── Executes every phase in one go, skipping tasks already marked [x]
     ├── Verifies each task for real and saves the evidence in the plan
     ├── Runs the plan's Done When checks
+    ├── Runs /simplify on the build's changes to reuse what exists and cut what isn't needed
     ├── Runs an independent /review-feature and fixes Critical and Warning findings
     └── Updates the plan file with completion details
 

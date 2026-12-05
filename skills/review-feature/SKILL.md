@@ -12,19 +12,19 @@ disallowed-tools: Edit, Write, NotebookEdit
 
 You are reviewing a change against what it was meant to do. You start in a fresh context, without the conversation that produced the code, and that is the point: judge the code, not anyone's explanation of it. You report; you don't fix.
 
-Look for the gaps that matter: a requirement that isn't met, a bug, a check that doesn't prove what it claims, code nobody asked for. A reviewer asked to find problems will always find something, so don't invent findings: a finding that asks for a guard or test against a case that can't happen adds the same speculative code this review should remove. Report what affects correctness, the plan, or scope, prove it, and leave style alone. Cleanup belongs to `/simplify`, and a broad bug sweep of the diff to `/code-review`.
+Look for the gaps that matter: a requirement that isn't met, a bug, a check that doesn't prove what it claims, code nobody asked for. A reviewer asked to find problems will always find something, so don't invent findings: a finding that asks for a guard or test against a case that can't happen adds the same speculative code this review should remove. Report what affects correctness, the plan, scope, or simplicity, and prove it. Code that could be removed or made simpler is in scope when you can show the result. Naming, formatting, and other matters of taste belong to `/simplify`, and a broad bug sweep of the diff to `/code-review`.
 
 ## Step 1: Load the Intent and the Change
 
 1. Work out what to review from the argument.
-   - A feature name → load `.claude/plans/[feature-name].md` from the **repo root** (resolve with `git rev-parse --show-toplevel`), not the user's home `~/.claude/` folder. The plan is the spec.
+   - A feature name → load `.claude/plans/[feature-name].md` from the **repo root** (resolve with `git rev-parse --show-toplevel`), not the user's home `~/.claude/` folder. The plan is the spec. If it has a `Base:` line, the change is everything since that commit, committed or not.
    - A branch → review the diff between that branch and main/master. If a plan in `.claude/plans/` matches the branch name, load it.
    - No argument → review uncommitted changes (staged + unstaged). If there are none, review the most recent commit.
 
    Without a plan, take the intent from the commit messages, the branch name, and the request you were given. State it in one or two sentences before reviewing. If you can't, say so and review for correctness only.
 
 2. Gather the changes:
-   - Use `git diff` for uncommitted changes, `git diff main...HEAD` for a branch, or `git show` for the last commit.
+   - Use `git diff <base>` plus untracked files (`git ls-files --others --exclude-standard`) for a plan with a `Base:` line, `git diff` for uncommitted changes, `git diff main...HEAD` for a branch, or `git show` for the last commit.
    - Read the full content of every changed file, since diffs alone miss context like missing imports or broken callers.
    - Read the files that call into the changed code. A change that looks correct in isolation can break its callers.
    - Then look where a symbol search stops: JSON an API returns, DB columns, wire formats, feature flags, other languages reading the same data, and the pinned source of any library the change depends on.
@@ -58,7 +58,11 @@ Read every changed line.
 - For the tests behind the riskiest Done When checks, run the first edit for real instead of imagining it: in a throwaway copy outside the repo, with the build's uncommitted and untracked files included, break the behavior and run the test. It must fail. Don't touch the repo itself.
 
 ### Scope
-Every changed line should trace to a plan task, a Done When check, or the stated intent. Flag code that doesn't, especially speculative code:
+Every changed line should trace to a plan task, a Done When check, or the stated intent. For each thing the change adds, ask what would break if it were deleted. If no requirement, check, or caller needs it, it should go. Two common kinds of code that fail this test:
+
+**Unrequested code:** a feature, option, or behavior no task asks for, a refactor or fix of code the plan didn't touch, or a changed file in no task's Files list that the plan's Deviations don't explain. This is a finding as it stands; there's nothing to disprove. Code that builds something listed in the plan's `## Out of Scope` is Critical. The fix is to remove it, or to propose it as a follow-up.
+
+**Speculative code:** code that traces to a task but guards against things that can't happen:
 - A guard, null check, or try/catch for a state the types, callers, or upstream validation already rule out.
 - A fallback or retry path that can't trigger.
 - An option, parameter, flag, or config value nobody passes.
@@ -67,16 +71,18 @@ Every changed line should trace to a plan task, a Done When check, or the stated
 
 For each one, prove the case can't happen by citing the type, caller, or validation that rules it out. If you can't prove it, the code stays and it isn't a finding. The fix is to remove it.
 
+Also check what the change left behind: code it made dead, for example a function, branch, flag, or import that nothing uses anymore now that the change replaced it. Show that nothing else reaches it, for example by searching for its callers, and suggest removing it.
+
 ### Fit
 Only what breaks a written rule or will cost the next person real time:
 - A rule in the project's `CLAUDE.md`, or its lint, format, or type-check config. Run those tools if the project has them.
-- A helper, type, or dependency that duplicates one the project already has.
+- Code more complicated than the job needs, including code that rebuilds what the project, a dependency, or the standard library already has. Cite the existing thing or sketch the simpler version that does the same.
 - Shared mutable state, such as a module-level object that functions modify. On a server, state shared across requests is Critical.
-- A type escape hatch (`any`, an unchecked cast, an `ignore` comment) that hides a real type error.
+- Types weaker than the language allows: types that let the code reach a state it doesn't handle, or that ignore the language's type best practices, such as an escape hatch (`any`, an unchecked cast, an `ignore` comment) hiding a real type error. Show the stricter type.
 
-Naming, structure, comments, and other matters of taste are out of scope.
+Naming, comments, and other matters of taste are out of scope. Needless complexity isn't taste when you can show the simpler version.
 
-Stay inside the change. A problem in code the change didn't touch counts only if the change makes it worse or depends on it.
+Stay inside the change. A problem in code the change didn't touch counts only if the change makes it worse or depends on it, or if the change left it dead.
 
 ## Step 4: Challenge Your Findings
 
@@ -102,10 +108,10 @@ A claim you can't prove stays in the report, labeled with the level it reached.
 ## Step 6: Report
 
 > ### Critical
-> A bug, data loss, a security hole, or a plan requirement or Done When check that isn't met. Must be fixed.
+> A bug, data loss, a security hole, a plan requirement or Done When check that isn't met, or code that builds something the plan lists as Out of Scope. Must be fixed.
 >
 > ### Warnings
-> A real problem that will bite later: a requirement with no test, a broken project rule, unverified evidence, a caller that will break, unrequested or speculative code from Scope. Should be fixed.
+> A real problem that will bite later: a requirement with no test, a broken project rule, unverified evidence, a caller that will break, unrequested, speculative, or dead code from Scope, or code more complicated than it needs to be. Should be fixed.
 
 For each finding:
 - **What:** one specific line. Not "this might have issues", but "`userId` can be null here because `getUser()` returns `null` when the session expires".
