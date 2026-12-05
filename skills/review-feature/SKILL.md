@@ -35,7 +35,7 @@ Skip this step if no plan was loaded.
 
 - **Tasks.** For each task, find where it's implemented and point to `file:line`. A task marked `[x]` that isn't in the code, or is only partly there, is a finding.
 - **Evidence.** Re-run the `Evidence` checks for the riskiest tasks and for any whose evidence looks thin, rather than trusting them. A result that doesn't match, or a `[x]` task with no evidence, is a finding. Flag every `Unverified` task.
-- **Done When.** Run each check in the plan's `## Done When` section and record pass or fail with the output. A failing check is Critical.
+- **Done When.** Each check is labeled Test, Agent, or Manual; treat an unlabeled one as Agent. Run each Test and Agent check and record pass or fail with the output. A failing check is Critical. For a Test check, find the named test, run it on its own, and confirm it asserts the result the check describes; a test that's missing, skipped, or asserts something else is a Warning, even if the behavior works. Don't run Manual checks, but read their steps: if an agent could have run one, that's a Warning, and if the steps are too vague for the user to follow, say what's missing.
 - **Beyond the plan.** Anything built that no task or Done When check asks for is checked under Scope in Step 3.
 
 ## Step 3: Review for Correctness
@@ -55,6 +55,7 @@ Read every changed line.
 ### Tests
 - Does each requirement and Done When check have a test or a check that covers it?
 - Judge each new or changed test against two imagined edits. Break the behavior: if the test still passes, it proves nothing. Keep the behavior but restructure the internals: if the test now fails, it's pinned to the implementation.
+- For the tests behind the riskiest Done When checks, run the first edit for real instead of imagining it: in a throwaway copy outside the repo, with the build's uncommitted and untracked files included, break the behavior and run the test. It must fail. Don't touch the repo itself.
 
 ### Scope
 Every changed line should trace to a plan task, a Done When check, or the stated intent. Flag code that doesn't, especially speculative code:
@@ -118,7 +119,8 @@ Skip an empty category rather than writing "no issues found".
 If a plan was loaded, add:
 
 > ### Plan vs. Implementation
-> - **Done When:** [N/M checks pass, with each failure named]
+> - **Done When:** [N/M Test and Agent checks pass, with each failure named; K Manual checks left for the user]
+> - **Named tests:** [each Test check's test: found and passing, missing, or not proving its check; and which ones you broke to see fail]
 > - **Tasks without evidence:** [every task marked `[x]` with no `Evidence` line, and every `Unverified` task, or "none" — check each task in the plan file, don't estimate]
 > - **Tasks completed as planned:** [list]
 > - **Deviations:** [what was changed and why, if detectable]

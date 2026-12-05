@@ -12,7 +12,8 @@ The core loop is plan → build → ship, with `/revise-plan` for mid-flight cha
     ├── Asks about each open decision that would change what gets built, and nothing else
     ├── Researches your codebase (structure, patterns, conventions)
     ├── Works out how to run and check the app
-    ├── Writes Done When: the pass/fail checks that mean it's finished
+    ├── Writes Done When: the pass/fail checks that mean it's finished,
+    │   each verified by a named test, an agent check, or a manual check for you
     ├── Creates a detailed task breakdown
     └── Saves to .claude/plans/user-notifications.md
 
@@ -133,7 +134,7 @@ Nothing is saved to the repo. If `gh` or a tracker tool is available, Claude off
 /plan-feature add OAuth2 login with Google and GitHub providers
 ```
 
-Claude checks each decision the feature needs and asks about the ones that would change what gets built and that neither your request nor the code settles, in short rounds with a suggested answer for each. A vague request gets questions; a fully specified one gets none, with a line saying which decisions your request settled. It then researches your codebase, produces a plan with a **Done When** checklist (the pass/fail checks that mean the feature is finished) and a task breakdown, and saves it to `.claude/plans/oauth-login.md`. Open that file, review the tasks, reorder them, edit descriptions, or remove things you don't want.
+Claude checks each decision the feature needs and asks about the ones that would change what gets built and that neither your request nor the code settles, in short rounds with a suggested answer for each. A vague request gets questions; a fully specified one gets none, with a line saying which decisions your request settled. It then researches your codebase, produces a plan with a **Done When** checklist (the pass/fail checks that mean the feature is finished) and a task breakdown, and saves it to `.claude/plans/oauth-login.md`. Each Done When check says how it's verified: by default a named test that a task writes, an agent check against the running app for anything user-facing, and a manual check for you only when an agent can't do it, such as a real email arriving. Manual checks are listed before you approve the plan. Open that file, review the tasks, reorder them, edit descriptions, or remove things you don't want.
 
 ### Build from a plan
 
@@ -143,7 +144,7 @@ Claude checks each decision the feature needs and asks about the ones that would
 
 Claude reads the plan and builds every phase in one go, without stopping between phases. For each task it runs the check, saves the command and output under the task as evidence, and moves on. If a check can't run, the task stays unchecked and is reported as unverified. Claude stops early only when something blocks the build: a fix fails twice, a task that later work depends on can't be verified, or the plan turns out to be wrong.
 
-Once all phases are done, Claude runs the plan's Done When checks, then `/review-feature` reviews the build in a fresh context. Critical and Warning findings in the new code get fixed, and anything outside the plan's scope comes back for you to decide on. Claude then updates the plan file with a completion summary.
+Once all phases are done, Claude runs the plan's test and agent Done When checks and hands the manual ones to you with their steps, then `/review-feature` reviews the build in a fresh context. Critical and Warning findings in the new code get fixed, and anything outside the plan's scope comes back for you to decide on. Claude then updates the plan file with a completion summary.
 
 For a run nobody is watching, start it in auto mode. The Done When list also works as a [`/goal`](https://code.claude.com/docs/en/goal) condition.
 

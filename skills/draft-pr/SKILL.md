@@ -36,7 +36,7 @@ Plans found when this skill started:
 Run what a reviewer would expect to pass, using the commands in the plan's How to Verify or the project's `CLAUDE.md`:
 
 - Tests, lint, format, and type-check.
-- Each Done When check, if there's a plan.
+- Each Test and Agent Done When check, if there's a plan. Don't run Manual checks: report each one in the description with the result the plan records from the user, or as not yet checked.
 
 Then scan the diff for things that shouldn't go up:
 

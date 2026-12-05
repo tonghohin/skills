@@ -31,7 +31,12 @@ Plans found when this skill started:
 
 4. Read the plan's `## How to Verify` section and confirm its commands still work before building on them. If the plan doesn't have that section, work out how to run and check the app, then add the section. Use `/verify`, `/run`, or a project run skill if one is available.
 
-5. Read the plan's `## Done When` section. If it's missing, write one from the tasks' Verify steps, add it to the plan, and mention that in the final summary.
+5. Read the plan's `## Done When` section. If it's missing, write one from the tasks' Verify steps, add it to the plan, and mention that in the final summary. Each check says how it's verified:
+   - **Test:** a named test that a task writes. The check passes when that test exists and passes.
+   - **Agent:** a check you run against the real thing with the How to Verify commands.
+   - **Manual:** steps only the user can carry out. You don't run these; they go to the user under Needs a human.
+
+   A check with no label, as in older plans, is an Agent check.
 
 ## Step 2: Execute Phase by Phase
 
@@ -44,7 +49,7 @@ For each phase in the plan, in order:
    2. **Re-read relevant files** listed in the task's "Files" field to get current state (the plan may have been written in a different session — don't assume context).
    3. **Implement** the changes, following the project's CLAUDE.md and the conventions in the plan's Research Summary. Before writing, read a neighboring file that does something similar and search for existing helpers, so new code matches what's there and doesn't duplicate it.
    4. **Self-review the diff.** Run `git diff` on the task's changes and read it the way a reviewer would. Fix what you find now; a passing check only shows the code works, not that it's well written.
-   5. **Verify** by actually running the exact method specified in the task's "Verify" field. If verification fails, fix the issue before moving on. If you can't fix it after 2 attempts, stop and tell the user what's wrong.
+   5. **Verify** by actually running the exact method specified in the task's "Verify" field. If the task writes a test named in Done When, use the file and case name the plan gives, and run it with the plan's command; if you have to name it differently, update the Test line and record the deviation. If verification fails, fix the issue before moving on. If you can't fix it after 2 attempts, stop and tell the user what's wrong.
    6. **Record the evidence** under the task in the plan file: the command and the lines of output that show the result.
 
       ```markdown
@@ -68,9 +73,9 @@ After all phases are done:
 
 1. Run the full test suite (or relevant subset) if the project has tests.
 2. Run linting and type-checking if applicable.
-3. Run every check in the plan's `## Done When` section and record the result next to each one in the plan file.
-4. Fix anything that broke or failed. If a Done When check still fails after 2 attempts, stop and report it rather than reviewing a build that isn't finished.
-5. Audit the plan file before moving on. Go through it line by line: every task marked `[x]` needs an `Evidence` line under it, and every Done When check needs its recorded result next to it. For each gap, run the check now and record the result; if it can't run, clear the `[x]` and add an `Unverified` line. The reviewer and the user both read this file as the record of what was proven.
+3. Run every Test and Agent check in the plan's `## Done When` section and record the result next to each one in the plan file. For a Test check, confirm the named test exists and run it on its own, so a pass in the full suite can't hide that it was skipped or never collected. Don't run Manual checks or improvise a substitute for them: record `Manual — awaiting user` next to each one.
+4. Fix anything that broke or failed. If a Test or Agent check still fails after 2 attempts, stop and report it rather than reviewing a build that isn't finished.
+5. Audit the plan file before moving on. Go through it line by line: every task marked `[x]` needs an `Evidence` line under it, and every Done When check needs its recorded result next to it (`Manual — awaiting user` counts for Manual checks). For each gap, run the check now and record the result; if it can't run, clear the `[x]` and add an `Unverified` line. The reviewer and the user both read this file as the record of what was proven.
 
 ## Step 4: Independent Review
 
@@ -90,12 +95,12 @@ Review the build with fresh eyes before reporting it done.
 
 - **Date:** [today's date]
 - **All tasks executed successfully:** [yes/no]
-- **Done When:** [N/M checks pass, with any failure named]
+- **Done When:** [N/M Test and Agent checks pass, with any failure named; K Manual checks awaiting the user]
 - **Files changed:**
   - `path/to/file.ts` — [what changed]
   - ...
 - **Verified:** [what was checked end to end, and the result]
-- **Needs a human:** [checks you couldn't run yourself and why, or "none"]
+- **Needs a human:** [every Manual check, plus checks you couldn't run yourself and why, or "none"]
 - **Review:** [Critical and Warning findings fixed, and any issues still open]
 - **Deviations:** [tasks implemented differently from the plan, and why, or "none"]
 - **Follow-up items:** [anything from the Notes section that still needs attention]
@@ -111,13 +116,13 @@ Review the build with fresh eyes before reporting it done.
 > - Phase 1: [title] — [one line on what changed]
 > - ...
 >
-> **Done When:** [N/M checks pass]
+> **Done When:** [N/M Test and Agent checks pass, K Manual checks awaiting you]
 >
 > **Verified:** [what you ran and what it showed]
 >
 > **Unverified:** [tasks left unchecked and why, or "none"]
 >
-> **Needs a human:** [only checks you couldn't run yourself, with why, or "none"]
+> **Needs a human:** [each Manual check with its steps and expected result as the plan gives them, then any other check you couldn't run yourself, with why, or "none"]
 >
 > **Review:** [Critical and Warning findings fixed, plus anything left open]
 >
@@ -130,6 +135,6 @@ Review the build with fresh eyes before reporting it done.
 - **Follow the plan.** Don't add scope, refactor unrelated code, or introduce patterns not in the plan. If you spot something worth improving, note it in the follow-up items.
 - **Run to the end.** Stop early only when a fix fails twice, a task that later tasks depend on can't be verified, or the plan is wrong. When you stop, say what happened, what you tried, and what you'd do next. Everything else goes in the summary.
 - **Working isn't the bar.** Passing verification is the minimum. Code also has to fit the codebase and hold up to the independent review, so write it as if the reviewer will read every line.
-- **Check the real thing.** Never hand the user a check you could have run yourself.
+- **Check the real thing.** Never hand the user a check you could have run yourself. If a check labeled Manual turns out to be one you can run, run it, record the result, and note the change as a deviation.
 - **Don't modify the plan's task list.** The user wrote/approved that plan — respect it. If a task needs a small adjustment, implement the spirit of it and record the deviation in the completion summary.
 - **Stop when the plan is wrong.** If the same kind of workaround keeps recurring, unrelated edge cases each need special handling, or types need escape hatches to compile, stop and tell the user. Suggest `/revise-plan` rather than building around it.
